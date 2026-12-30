@@ -7,9 +7,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.crudFrontend.crud.DTO.PessoaDTOs.DTOresposta;
-import com.crudFrontend.crud.DTO.PessoaDTOs.LoginRequest;
-import com.crudFrontend.crud.DTO.PessoaDTOs.PessoaRequestDTO;
+import com.crudFrontend.crud.DTO.PessoaDTOs.DTOrespostaverificacao;
+import com.crudFrontend.crud.DTO.PessoaDTOs.DTOverificacaologin;
+import com.crudFrontend.crud.DTO.PessoaDTOs.DTOverificacaocadastro;
 import com.crudFrontend.crud.DTO.Records.RespostaErro;
 import com.crudFrontend.crud.GlobalException.UsuarioJaExistenteException;
 import com.crudFrontend.crud.Model.Pessoa;
@@ -39,26 +39,27 @@ public class Auth {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody @Valid  LoginRequest body) {
+    public ResponseEntity<?> login(@RequestBody @Valid DTOverificacaologin body) {
         var useroptional = this.repository.findByGmail(body.gmail());
-                
+
         if (useroptional.isPresent() && passwordEncoder.matches(body.senha(), useroptional.get().getSenha())) {
             Pessoa user = useroptional.get();
             String token = this.service.generateToken(user);
-            return ResponseEntity.ok(new DTOresposta(user.getNome(), token));
+            return ResponseEntity.ok(new DTOrespostaverificacao(user.getNome(), token));
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new RespostaErro("Login não autorizado, verifique email ou senha!"));
     }
 
     @PostMapping("/register")
-    public ResponseEntity<DTOresposta> registraResponseEntity(@RequestBody @Valid PessoaRequestDTO body) {
-       
-        if(this.repository.findByGmail(body.gmail()).isPresent()){
-           throw new UsuarioJaExistenteException("Este e-mail ja  esta cadastrado!");
+    public ResponseEntity<DTOrespostaverificacao> registraResponseEntity(
+            @RequestBody @Valid DTOverificacaocadastro body) {
+
+        if (this.repository.findByGmail(body.gmail()).isPresent()) {
+            throw new UsuarioJaExistenteException("Este e-mail ja  esta cadastrado!");
         }
 
-        if(this.repository.findByCpf(body.cpf()).isPresent()){
+        if (this.repository.findByCpf(body.cpf()).isPresent()) {
             throw new UsuarioJaExistenteException("Este CPF ja esta cadastrado!");
         }
 
@@ -68,11 +69,11 @@ public class Auth {
         nova_pessoa.setNome(body.nome());
         nova_pessoa.setIdade(body.idade());
         nova_pessoa.setGmail(body.gmail());
-        
+
         this.repository.save(nova_pessoa);
-        
+
         String token = this.service.generateToken(nova_pessoa);
-        return ResponseEntity.ok(new DTOresposta(nova_pessoa.getNome(), token));
+        return ResponseEntity.ok(new DTOrespostaverificacao(nova_pessoa.getNome(), token));
 
     }
 
