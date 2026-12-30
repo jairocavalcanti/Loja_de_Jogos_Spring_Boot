@@ -37,7 +37,7 @@ public class CarrinhoController {
         return ResponseEntity.ok(carrinho);
     }
 
-    @PostMapping("/adicionar") 
+    @PostMapping("/postcarrinho") 
     public ResponseEntity<Void> adicionarItem(
         @AuthenticationPrincipal Pessoa usuarioLogado,
         @RequestBody @Valid ItemCarrinhoRequestDTO dto ) {
