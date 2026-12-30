@@ -1,16 +1,12 @@
 package com.crudFrontend.crud.Security;
 
 import java.io.IOException;
-import java.util.Collections;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import com.crudFrontend.crud.Model.Pessoa;
-import com.crudFrontend.crud.Repository.PessoaRepository;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,20 +16,17 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
-    final TokenService tokenService;
+    private final TokenService tokenService;
+    private final OneUserDetailsService userDetailsService;
 
-    final PessoaRepository pessoaRepository;
-
-    SecurityFilter(TokenService tokenService, PessoaRepository pessoaRepository) {
+    SecurityFilter(TokenService tokenService, OneUserDetailsService userDetailsService) {
         this.tokenService = tokenService;
-        this.pessoaRepository = pessoaRepository;
+        this.userDetailsService = userDetailsService;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-
-        String path = request.getRequestURI();
 
         String token = recoverToken(request);
 
@@ -41,11 +34,12 @@ public class SecurityFilter extends OncePerRequestFilter {
             String login = tokenService.validateToken(token);
 
             if (login != null) {
-                Pessoa user = pessoaRepository.findByCpf(login)
-                        .orElseThrow(() -> new RuntimeException("Usuário nao encontrado!"));
+                UserDetails userDetails = userDetailsService.loadUserByUsername(login);
 
-                var authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"));
-                var authentication = new UsernamePasswordAuthenticationToken(user, null, authorities);
+                var authentication = new UsernamePasswordAuthenticationToken(
+                        userDetails,
+                        null,
+                        userDetails.getAuthorities());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         }
@@ -55,9 +49,9 @@ public class SecurityFilter extends OncePerRequestFilter {
 
     private String recoverToken(HttpServletRequest request) {
         var authHeader = request.getHeader("Authorization");
-        if (authHeader == null)
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return null;
-        return authHeader.replace("Bearer", "").trim();
+        }
+        return authHeader.substring(7).trim();
     }
-
 }
